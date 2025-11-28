@@ -90,13 +90,6 @@ function InvitationView() {
 
   return (
     <>
-      {/* Background Music */}
-      {invitation.music_url && (
-        <audio autoPlay loop>
-          <source src={invitation.music_url} type="audio/mpeg" />
-        </audio>
-      )}
-      
       {renderTemplate()}
     </>
   );

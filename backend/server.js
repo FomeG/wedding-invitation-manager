@@ -2,6 +2,7 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const bodyParser = require('body-parser');
+const path = require('path');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -11,13 +12,20 @@ app.use(cors());
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
 
+// Serve static files (uploads)
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+
 // Import routes
 const templatesRoutes = require('./routes/templates');
 const invitationsRoutes = require('./routes/invitations');
+const uploadRoutes = require('./routes/upload');
+const wishesRoutes = require('./routes/wishes');
 
 // Routes
 app.use('/api/templates', templatesRoutes);
 app.use('/api/invitations', invitationsRoutes);
+app.use('/api/upload', uploadRoutes);
+app.use('/api/wishes', wishesRoutes);
 
 // Root endpoint
 app.get('/', (req, res) => {

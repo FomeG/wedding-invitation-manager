@@ -1,7 +1,27 @@
-import React from 'react';
-import { Heart, MapPin, Calendar, Clock, Instagram } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Heart, MapPin, Calendar, Clock, Instagram, Volume2, VolumeX } from 'lucide-react';
 
 function Template3({ data }) {
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [showMap, setShowMap] = useState(false);
+  const audioRef = useRef(null);
+
+  useEffect(() => {
+    if (data.music_url && audioRef.current) {
+      audioRef.current.volume = 0.5;
+    }
+  }, [data.music_url]);
+
+  const toggleMusic = () => {
+    if (audioRef.current) {
+      if (isPlaying) {
+        audioRef.current.pause();
+      } else {
+        audioRef.current.play();
+      }
+      setIsPlaying(!isPlaying);
+    }
+  };
   const formatDate = (dateStr) => {
     const date = new Date(dateStr);
     const day = date.getDate();
@@ -19,6 +39,32 @@ function Template3({ data }) {
 
   return (
     <div className="min-h-screen bg-white">
+      {/* Music Control Button */}
+      {data.music_url && (
+        <>
+          <audio ref={audioRef} loop>
+            <source src={data.music_url} type="audio/mpeg" />
+          </audio>
+          <button
+            onClick={toggleMusic}
+            className="fixed top-6 right-6 z-50 w-14 h-14 bg-gray-800 hover:bg-gray-900 text-white rounded-full shadow-2xl flex items-center justify-center transition-all duration-300 hover:scale-110"
+            style={{ animation: isPlaying ? 'spin 3s linear infinite' : 'none' }}
+          >
+            {isPlaying ? (
+              <Volume2 className="w-6 h-6" />
+            ) : (
+              <VolumeX className="w-6 h-6" />
+            )}
+            <style>{`
+              @keyframes spin {
+                from { transform: rotate(0deg); }
+                to { transform: rotate(360deg); }
+              }
+            `}</style>
+          </button>
+        </>
+      )}
+
       {/* Hero Section */}
       <div className="relative h-screen flex items-center justify-center">
         <div className="absolute inset-0">
@@ -206,19 +252,32 @@ function Template3({ data }) {
               <div className="w-12 h-12 border border-gray-300 rounded-full flex items-center justify-center flex-shrink-0">
                 <MapPin className="w-5 h-5 text-gray-600" />
               </div>
-              <div>
+              <div className="flex-1">
                 <h3 className="text-sm tracking-widest text-gray-500 uppercase mb-2">Địa điểm</h3>
                 <p className="text-xl text-gray-800 mb-2">{data.venue_name}</p>
                 <p className="text-gray-600">{data.venue_address}</p>
                 {data.venue_map_url && (
-                  <a
-                    href={data.venue_map_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-block mt-4 px-6 py-2 border border-gray-800 text-gray-800 hover:bg-gray-800 hover:text-white transition-colors text-sm tracking-wider"
-                  >
-                    XEM BẢN ĐỒ
-                  </a>
+                  <>
+                    <button
+                      onClick={() => setShowMap(!showMap)}
+                      className="inline-block mt-4 px-6 py-2 border border-gray-800 text-gray-800 hover:bg-gray-800 hover:text-white transition-colors text-sm tracking-wider"
+                    >
+                      {showMap ? 'ẨN BẢN ĐỒ' : 'XEM BẢN ĐỒ'}
+                    </button>
+                    {showMap && (
+                      <div className="mt-6 border border-gray-300">
+                        <iframe
+                          src={data.venue_map_url}
+                          width="100%"
+                          height="400"
+                          style={{ border: 0 }}
+                          allowFullScreen=""
+                          loading="lazy"
+                          referrerPolicy="no-referrer-when-downgrade"
+                        ></iframe>
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
             </div>

@@ -1,6 +1,8 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../config/database');
+const fs = require('fs');
+const path = require('path');
 
 // GET: Lấy danh sách tất cả invitations cho admin
 router.get('/', async (req, res) => {
@@ -32,8 +34,9 @@ router.get('/slug/:slug', async (req, res) => {
       return res.status(404).json({ success: false, message: 'Không tìm thấy thiệp cưới' });
     }
     
-    // Tăng view count
-    await db.query('UPDATE invitations SET views = views + 1 WHERE id = ?', [rows[0].id]);
+    // Tăng view count chỉ 1 lần (sửa lỗi tăng 2)
+    const currentViews = rows[0].views || 0;
+    await db.query('UPDATE invitations SET views = ? WHERE id = ?', [currentViews + 1, rows[0].id]);
     
     res.json({ success: true, data: rows[0] });
   } catch (error) {
@@ -160,11 +163,74 @@ router.put('/:id', async (req, res) => {
   }
 });
 
-// DELETE: Xóa invitation
+// DELETE: Xóa invitation và tất cả files liên quan
 router.delete('/:id', async (req, res) => {
   try {
+    // Lấy thông tin invitation trước khi xóa
+    const [invitation] = await db.query('SELECT * FROM invitations WHERE id = ?', [req.params.id]);
+    
+    if (invitation.length === 0) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy thiệp cưới' });
+    }
+
+    const data = invitation[0];
+    
+    // Helper function để xóa file
+    const deleteFile = (fileUrl) => {
+      if (!fileUrl || !fileUrl.includes('localhost:5000')) return;
+      
+      try {
+        const fileName = fileUrl.split('/').pop();
+        const isImage = fileUrl.includes('/images/');
+        const isMusic = fileUrl.includes('/music/');
+        
+        if (isImage) {
+          const filePath = path.join(__dirname, '../uploads/images', fileName);
+          if (fs.existsSync(filePath)) {
+            fs.unlinkSync(filePath);
+            console.log('Đã xóa file:', filePath);
+          }
+        } else if (isMusic) {
+          const filePath = path.join(__dirname, '../uploads/music', fileName);
+          if (fs.existsSync(filePath)) {
+            fs.unlinkSync(filePath);
+            console.log('Đã xóa file:', filePath);
+          }
+        }
+      } catch (err) {
+        console.error('Lỗi khi xóa file:', err);
+      }
+    };
+
+    // Xóa ảnh chính
+    if (data.main_image_url) {
+      deleteFile(data.main_image_url);
+    }
+
+    // Xóa gallery images
+    if (data.gallery_images) {
+      try {
+        const galleryImages = typeof data.gallery_images === 'string' 
+          ? JSON.parse(data.gallery_images) 
+          : data.gallery_images;
+        
+        if (Array.isArray(galleryImages)) {
+          galleryImages.forEach(imageUrl => deleteFile(imageUrl));
+        }
+      } catch (err) {
+        console.error('Lỗi parse gallery_images:', err);
+      }
+    }
+
+    // Xóa nhạc nền
+    if (data.music_url) {
+      deleteFile(data.music_url);
+    }
+
+    // Xóa invitation khỏi database (cascade sẽ xóa wishes và likes)
     await db.query('DELETE FROM invitations WHERE id = ?', [req.params.id]);
-    res.json({ success: true, message: 'Xóa thiệp cưới thành công' });
+    
+    res.json({ success: true, message: 'Xóa thiệp cưới và tất cả files thành công' });
   } catch (error) {
     console.error('Lỗi khi xóa invitation:', error);
     res.status(500).json({ success: false, message: 'Lỗi server' });

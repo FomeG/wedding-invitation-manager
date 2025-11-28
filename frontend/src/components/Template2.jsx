@@ -1,7 +1,27 @@
-import React from 'react';
-import { Heart, MapPin, Calendar, Clock, Instagram, Sparkles } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Heart, MapPin, Calendar, Clock, Instagram, Sparkles, Volume2, VolumeX } from 'lucide-react';
 
 function Template2({ data }) {
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [showMap, setShowMap] = useState(false);
+  const audioRef = useRef(null);
+
+  useEffect(() => {
+    if (data.music_url && audioRef.current) {
+      audioRef.current.volume = 0.5;
+    }
+  }, [data.music_url]);
+
+  const toggleMusic = () => {
+    if (audioRef.current) {
+      if (isPlaying) {
+        audioRef.current.pause();
+      } else {
+        audioRef.current.play();
+      }
+      setIsPlaying(!isPlaying);
+    }
+  };
   const formatDate = (dateStr) => {
     const date = new Date(dateStr);
     return date.toLocaleDateString('vi-VN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
@@ -13,6 +33,32 @@ function Template2({ data }) {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-900 via-pink-700 to-rose-600">
+      {/* Music Control Button */}
+      {data.music_url && (
+        <>
+          <audio ref={audioRef} loop>
+            <source src={data.music_url} type="audio/mpeg" />
+          </audio>
+          <button
+            onClick={toggleMusic}
+            className="fixed top-6 right-6 z-50 w-16 h-16 bg-gradient-to-r from-yellow-400 to-pink-400 hover:from-yellow-300 hover:to-pink-300 text-gray-900 rounded-full shadow-2xl flex items-center justify-center transition-all duration-300 hover:scale-110"
+            style={{ animation: isPlaying ? 'spin 3s linear infinite' : 'none' }}
+          >
+            {isPlaying ? (
+              <Volume2 className="w-7 h-7" />
+            ) : (
+              <VolumeX className="w-7 h-7" />
+            )}
+            <style>{`
+              @keyframes spin {
+                from { transform: rotate(0deg); }
+                to { transform: rotate(360deg); }
+              }
+            `}</style>
+          </button>
+        </>
+      )}
+
       {/* Animated Background */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
         <div className="absolute w-96 h-96 bg-pink-500/20 rounded-full blur-3xl -top-48 -left-48 animate-pulse" />
@@ -71,14 +117,27 @@ function Template2({ data }) {
               </p>
 
               {data.venue_map_url && (
-                <a
-                  href={data.venue_map_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-block px-8 py-4 bg-gradient-to-r from-yellow-400 to-pink-400 hover:from-yellow-300 hover:to-pink-300 text-gray-900 font-semibold rounded-full shadow-lg hover:shadow-2xl transform hover:scale-105 transition-all"
-                >
-                  Xem Vị Trí Tổ Chức
-                </a>
+                <>
+                  <button
+                    onClick={() => setShowMap(!showMap)}
+                    className="inline-block px-8 py-4 bg-gradient-to-r from-yellow-400 to-pink-400 hover:from-yellow-300 hover:to-pink-300 text-gray-900 font-semibold rounded-full shadow-lg hover:shadow-2xl transform hover:scale-105 transition-all"
+                  >
+                    {showMap ? 'Ẩn Bản Đồ' : 'Xem Vị Trí Tổ Chức'}
+                  </button>
+                  {showMap && (
+                    <div className="mt-6 rounded-3xl overflow-hidden shadow-2xl">
+                      <iframe
+                        src={data.venue_map_url}
+                        width="100%"
+                        height="450"
+                        style={{ border: 0 }}
+                        allowFullScreen=""
+                        loading="lazy"
+                        referrerPolicy="no-referrer-when-downgrade"
+                      ></iframe>
+                    </div>
+                  )}
+                </>
               )}
             </div>
           </div>

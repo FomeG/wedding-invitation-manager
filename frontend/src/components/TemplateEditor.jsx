@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { ArrowLeft, Save, Eye } from 'lucide-react';
+import { ArrowLeft, Save, Eye, Upload, X, Image, Music } from 'lucide-react';
 
 const API_URL = 'http://localhost:5000/api';
 
@@ -13,6 +13,7 @@ function TemplateEditor() {
   const [templates, setTemplates] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   
   const [formData, setFormData] = useState({
     template_id: '',
@@ -101,6 +102,141 @@ function TemplateEditor() {
     setFormData(prev => ({
       ...prev,
       gallery_images: urls
+    }));
+  };
+
+  // Upload single image
+  const handleImageUpload = async (e, fieldName) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      alert('Vui lòng chọn file ảnh!');
+      return;
+    }
+
+    // Xóa ảnh cũ nếu có
+    const oldImageUrl = formData[fieldName];
+    if (oldImageUrl && oldImageUrl.includes('localhost:5000')) {
+      await deleteOldFile(oldImageUrl);
+    }
+
+    setUploading(true);
+    const formDataUpload = new FormData();
+    formDataUpload.append('file', file);
+
+    try {
+      const res = await axios.post(`${API_URL}/upload/single`, formDataUpload, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+      
+      const fileUrl = `http://localhost:5000${res.data.data.url}`;
+      setFormData(prev => ({ ...prev, [fieldName]: fileUrl }));
+      alert('Upload ảnh thành công!');
+    } catch (error) {
+      console.error('Lỗi upload:', error);
+      alert('Lỗi khi upload ảnh!');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+    // Upload multiple images for gallery
+    const handleGalleryUpload = async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (files.length === 0) return;
+
+      const invalidFiles = files.filter(f => !f.type.startsWith('image/'));
+      if (invalidFiles.length > 0) {
+        alert('Vui lòng chỉ chọn file ảnh!');
+        return;
+      }
+
+      setUploading(true);
+      const formDataUpload = new FormData();
+      files.forEach(file => formDataUpload.append('files', file));
+
+      try {
+        const res = await axios.post(`${API_URL}/upload/multiple`, formDataUpload, {
+          headers: { 'Content-Type': 'multipart/form-data' }
+        });
+      
+        const fileUrls = res.data.data.map(f => `http://localhost:5000${f.url}`);
+        setFormData(prev => ({
+          ...prev,
+          gallery_images: [...(prev.gallery_images || []), ...fileUrls]
+        }));
+        alert(`Upload ${files.length} ảnh thành công!`);
+      } catch (error) {
+        console.error('Lỗi upload:', error);
+        alert('Lỗi khi upload ảnh!');
+      } finally {
+        setUploading(false);
+      }
+    };
+
+  // Upload music
+  const handleMusicUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('audio/')) {
+      alert('Vui lòng chọn file nhạc (mp3, wav)!');
+      return;
+    }
+
+    // Xóa nhạc cũ nếu có
+    const oldMusicUrl = formData.music_url;
+    if (oldMusicUrl && oldMusicUrl.includes('localhost:5000')) {
+      await deleteOldFile(oldMusicUrl);
+    }
+
+    setUploading(true);
+    const formDataUpload = new FormData();
+    formDataUpload.append('file', file);
+
+    try {
+      const res = await axios.post(`${API_URL}/upload/single`, formDataUpload, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+      
+      const fileUrl = `http://localhost:5000${res.data.data.url}`;
+      setFormData(prev => ({ ...prev, music_url: fileUrl }));
+      alert('Upload nhạc thành công!');
+    } catch (error) {
+      console.error('Lỗi upload:', error);
+      alert('Lỗi khi upload nhạc!');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  // Delete old file from server
+  const deleteOldFile = async (fileUrl) => {
+    try {
+      const urlParts = fileUrl.split('/');
+      const fileName = urlParts.pop();
+      const type = urlParts.pop(); // 'images' or 'music'
+      
+      await axios.delete(`${API_URL}/upload/${type}/${fileName}`);
+      console.log('Đã xóa file cũ:', fileName);
+    } catch (error) {
+      console.error('Lỗi khi xóa file cũ:', error);
+    }
+  };
+
+  // Remove image from gallery
+  const removeGalleryImage = async (index) => {
+    const imageUrl = formData.gallery_images[index];
+    
+    // Xóa file khỏi server nếu là file đã upload
+    if (imageUrl && imageUrl.includes('localhost:5000')) {
+      await deleteOldFile(imageUrl);
+    }
+    
+    setFormData(prev => ({
+      ...prev,
+      gallery_images: prev.gallery_images.filter((_, i) => i !== index)
     }));
   };
 
@@ -327,16 +463,19 @@ function TemplateEditor() {
                   className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-wedding-rose focus:border-transparent outline-none"
                 />
               </div>
-              <div className="md:col-span-2">
+              <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">Link Google Maps</label>
                 <input
-                  type="url"
+                  type="text"
                   name="venue_map_url"
                   value={formData.venue_map_url}
                   onChange={handleChange}
-                  placeholder="https://maps.google.com/..."
+                  placeholder="https://www.google.com/maps/embed?pb=..."
                   className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-wedding-rose focus:border-transparent outline-none"
                 />
+                <p className="text-xs text-gray-500 mt-1">
+                  Lấy link từ Google Maps → Share → Embed a map → Copy HTML (lấy phần trong src="...")
+                </p>
               </div>
             </div>
           </div>
@@ -344,36 +483,93 @@ function TemplateEditor() {
           {/* Images */}
           <div className="bg-white rounded-xl shadow-lg p-6">
             <h2 className="text-xl font-bold text-wedding-navy mb-4">Hình Ảnh</h2>
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Ảnh Chính (URL)</label>
-                <input
-                  type="url"
-                  name="main_image_url"
-                  value={formData.main_image_url}
-                  onChange={handleChange}
-                  placeholder="https://example.com/image.jpg"
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-wedding-rose focus:border-transparent outline-none"
-                />
-                {formData.main_image_url && (
-                  <img 
-                    src={formData.main_image_url} 
-                    alt="Preview" 
-                    className="mt-2 w-full h-48 object-cover rounded-lg"
-                  />
-                )}
-              </div>
+            <div className="space-y-6">
+              {/* Main Image */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Thư Viện Ảnh (Mỗi URL một dòng)
+                  Ảnh Chính
                 </label>
-                <textarea
-                  value={formData.gallery_images.join('\n')}
-                  onChange={handleGalleryChange}
-                  rows="4"
-                  placeholder="https://example.com/image1.jpg&#10;https://example.com/image2.jpg"
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-wedding-rose focus:border-transparent outline-none"
-                />
+                <div className="flex gap-4 items-start">
+                  <label className="flex-shrink-0 cursor-pointer">
+                    <div className="px-4 py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors flex items-center gap-2">
+                      <Upload className="w-5 h-5" />
+                      {uploading ? 'Đang tải...' : 'Upload Ảnh'}
+                    </div>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleImageUpload(e, 'main_image_url')}
+                      disabled={uploading}
+                      className="hidden"
+                    />
+                  </label>
+                  <input
+                    type="url"
+                    name="main_image_url"
+                    value={formData.main_image_url}
+                    onChange={handleChange}
+                    placeholder="Hoặc dán URL ảnh"
+                    className="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-wedding-rose focus:border-transparent outline-none"
+                  />
+                </div>
+                {formData.main_image_url && (
+                  <div className="mt-4 relative">
+                    <img 
+                      src={formData.main_image_url} 
+                      alt="Preview" 
+                      className="w-full h-64 object-cover rounded-lg"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setFormData(prev => ({ ...prev, main_image_url: '' }))}
+                      className="absolute top-2 right-2 p-2 bg-red-500 hover:bg-red-600 text-white rounded-full shadow-lg"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Gallery */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Thư Viện Ảnh
+                </label>
+                <label className="cursor-pointer inline-block mb-4">
+                  <div className="px-4 py-3 bg-green-500 hover:bg-green-600 text-white rounded-lg transition-colors flex items-center gap-2">
+                    <Image className="w-5 h-5" />
+                    {uploading ? 'Đang tải...' : 'Upload Nhiều Ảnh'}
+                  </div>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={handleGalleryUpload}
+                    disabled={uploading}
+                    className="hidden"
+                  />
+                </label>
+
+                {formData.gallery_images.length > 0 && (
+                  <div className="grid grid-cols-3 gap-4 mt-4">
+                    {formData.gallery_images.map((img, index) => (
+                      <div key={index} className="relative group">
+                        <img
+                          src={img}
+                          alt={`Gallery ${index + 1}`}
+                          className="w-full h-32 object-cover rounded-lg"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => removeGalleryImage(index)}
+                          className="absolute top-2 right-2 p-1 bg-red-500 hover:bg-red-600 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -405,15 +601,42 @@ function TemplateEditor() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Link Nhạc Nền (URL)</label>
-                <input
-                  type="url"
-                  name="music_url"
-                  value={formData.music_url}
-                  onChange={handleChange}
-                  placeholder="https://example.com/music.mp3"
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-wedding-rose focus:border-transparent outline-none"
-                />
+                <label className="block text-sm font-medium text-gray-700 mb-2">Nhạc Nền</label>
+                <div className="flex gap-4 items-start">
+                  <label className="flex-shrink-0 cursor-pointer">
+                    <div className="px-4 py-3 bg-purple-500 hover:bg-purple-600 text-white rounded-lg transition-colors flex items-center gap-2">
+                      <Music className="w-5 h-5" />
+                      {uploading ? 'Đang tải...' : 'Upload Nhạc'}
+                    </div>
+                    <input
+                      type="file"
+                      accept="audio/*"
+                      onChange={handleMusicUpload}
+                      disabled={uploading}
+                      className="hidden"
+                    />
+                  </label>
+                  <input
+                    type="url"
+                    name="music_url"
+                    value={formData.music_url}
+                    onChange={handleChange}
+                    placeholder="Hoặc dán URL nhạc"
+                    className="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-wedding-rose focus:border-transparent outline-none"
+                  />
+                </div>
+                {formData.music_url && (
+                  <div className="mt-2 flex items-center gap-2">
+                    <audio controls src={formData.music_url} className="flex-1" />
+                    <button
+                      type="button"
+                      onClick={() => setFormData(prev => ({ ...prev, music_url: '' }))}
+                      className="p-2 bg-red-500 hover:bg-red-600 text-white rounded-lg"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           </div>

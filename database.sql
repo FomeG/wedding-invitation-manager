@@ -103,3 +103,33 @@ INSERT INTO invitations (
  'Nhà hàng Riverside', '456 Đường Nguyễn Huệ, Quận 1, TP.HCM',
  'https://images.unsplash.com/photo-1606800052052-a08af7148866',
  TRUE);
+
+
+
+
+
+ -- Chạy lệnh SQL này trong MySQL
+USE wedding_invitations;
+
+-- Bảng lưu lời chúc
+CREATE TABLE IF NOT EXISTS wishes (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    invitation_id INT NOT NULL,
+    guest_name VARCHAR(255) NOT NULL,
+    message TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (invitation_id) REFERENCES invitations(id) ON DELETE CASCADE
+);
+
+-- Bảng lưu likes (mỗi IP chỉ like 1 lần)
+CREATE TABLE IF NOT EXISTS likes (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    invitation_id INT NOT NULL,
+    ip_address VARCHAR(45) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (invitation_id) REFERENCES invitations(id) ON DELETE CASCADE,
+    UNIQUE KEY unique_like (invitation_id, ip_address)
+);
+
+-- Thêm cột total_likes vào invitations
+ALTER TABLE invitations ADD COLUMN IF NOT EXISTS total_likes INT DEFAULT 0;
