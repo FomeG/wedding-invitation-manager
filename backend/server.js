@@ -29,7 +29,7 @@ app.use('/api/wishes', wishesRoutes);
 
 // Root endpoint
 app.get('/', (req, res) => {
-  res.json({ 
+  res.json({
     message: 'API Hệ thống Quản lý Thiệp Cưới',
     version: '1.0.0',
     endpoints: {
@@ -42,9 +42,9 @@ app.get('/', (req, res) => {
 // Error handling middleware
 app.use((err, req, res, next) => {
   console.error(err.stack);
-  res.status(500).json({ 
-    success: false, 
-    message: 'Đã xảy ra lỗi server!' 
+  res.status(500).json({
+    success: false,
+    message: 'Đã xảy ra lỗi server!'
   });
 });
 

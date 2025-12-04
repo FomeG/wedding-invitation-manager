@@ -45,6 +45,7 @@ CREATE TABLE invitations (
     love_story TEXT,
     thank_you_message TEXT,
     music_url VARCHAR(500),
+    total_likes INT DEFAULT 0,
     
     -- Thông tin ngân hàng (nếu có)
     bank_info JSON,
@@ -105,12 +106,6 @@ INSERT INTO invitations (
  TRUE);
 
 
-
-
-
- -- Chạy lệnh SQL này trong MySQL
-USE wedding_invitations;
-
 -- Bảng lưu lời chúc
 CREATE TABLE IF NOT EXISTS wishes (
     id INT PRIMARY KEY AUTO_INCREMENT,
@@ -130,6 +125,3 @@ CREATE TABLE IF NOT EXISTS likes (
     FOREIGN KEY (invitation_id) REFERENCES invitations(id) ON DELETE CASCADE,
     UNIQUE KEY unique_like (invitation_id, ip_address)
 );
-
--- Thêm cột total_likes vào invitations
-ALTER TABLE invitations ADD COLUMN IF NOT EXISTS total_likes INT DEFAULT 0;
