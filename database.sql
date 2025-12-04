@@ -37,7 +37,7 @@ CREATE TABLE invitations (
     venue_address TEXT NOT NULL,
     venue_map_url VARCHAR(500),
     
-    -- Ảnh cưới
+    -- Ảnh cướisss
     main_image_url VARCHAR(500),
     gallery_images JSON, -- Mảng các URL ảnh
     
