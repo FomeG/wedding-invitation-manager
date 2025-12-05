@@ -23,7 +23,7 @@ function AdminDashboard() {
         axios.get(`${API_URL}/invitations`),
         axios.get(`${API_URL}/templates`)
       ]);
-      
+
       setInvitations(invitationsRes.data.data || []);
       setTemplates(templatesRes.data.data || []);
     } catch (error) {
@@ -36,7 +36,7 @@ function AdminDashboard() {
 
   const handleDelete = async (id) => {
     if (!window.confirm('Bạn có chắc chắn muốn xóa thiệp cưới này?')) return;
-    
+
     try {
       await axios.delete(`${API_URL}/invitations/${id}`);
       alert('Xóa thiệp cưới thành công!');
@@ -47,7 +47,7 @@ function AdminDashboard() {
     }
   };
 
-  const filteredInvitations = invitations.filter(inv => 
+  const filteredInvitations = invitations.filter(inv =>
     inv.bride_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     inv.groom_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     inv.slug.toLowerCase().includes(searchTerm.toLowerCase())
@@ -174,11 +174,10 @@ function AdminDashboard() {
                         {new Date(invitation.wedding_date).toLocaleDateString('vi-VN')}
                       </td>
                       <td className="px-6 py-4">
-                        <span className={`px-3 py-1 rounded-full text-xs font-medium ${
-                          invitation.is_published 
-                            ? 'bg-green-100 text-green-700' 
-                            : 'bg-yellow-100 text-yellow-700'
-                        }`}>
+                        <span className={`px-3 py-1 rounded-full text-xs font-medium ${invitation.is_published
+                          ? 'bg-green-100 text-green-700'
+                          : 'bg-yellow-100 text-yellow-700'
+                          }`}>
                           {invitation.is_published ? 'Đã xuất bản' : 'Nháp'}
                         </span>
                       </td>
