@@ -9,6 +9,7 @@ function Template1({ data }) {
   const [showMap, setShowMap] = useState(false);
   const [liked, setLiked] = useState(false);
   const [totalLikes, setTotalLikes] = useState(0);
+  const [isLiking, setIsLiking] = useState(false);
   const [wishes, setWishes] = useState([]);
   const [wishForm, setWishForm] = useState({ guest_name: '', message: '' });
   const [sending, setSending] = useState(false);
@@ -44,12 +45,21 @@ function Template1({ data }) {
   };
 
   const handleLike = async () => {
+    if (isLiking) return; // Ngăn spam click
+
+    setIsLiking(true);
     try {
       const res = await axios.post(`${API_URL}/wishes/like`, { invitation_id: data.id });
       setLiked(res.data.liked);
       setTotalLikes(res.data.total_likes);
+
+      // Delay 500ms trước khi cho phép click lại
+      setTimeout(() => {
+        setIsLiking(false);
+      }, 500);
     } catch (error) {
       console.error('Lỗi like:', error);
+      setIsLiking(false);
     }
   };
 
@@ -337,12 +347,17 @@ function Template1({ data }) {
           <div className="text-center mb-12">
             <button
               onClick={handleLike}
-              className={`inline-flex items-center gap-3 px-8 py-4 rounded-full font-bold text-lg shadow-xl transition-all transform hover:scale-105 ${
+              disabled={isLiking}
+              className={`inline-flex items-center gap-3 px-8 py-4 rounded-full font-bold text-lg shadow-xl transition-all transform ${
+                isLiking
+                  ? 'opacity-60 cursor-not-allowed'
+                  : 'hover:scale-105'
+              } ${
                 liked ? 'bg-rose-500 text-white' : 'bg-white text-rose-500 border-2 border-rose-500'
               }`}
             >
-              <Heart className={`w-6 h-6 ${liked ? 'fill-current' : ''}`} />
-              {liked ? 'Đã Thích' : 'Gửi Yêu Thương'}
+              <Heart className={`w-6 h-6 ${liked ? 'fill-current' : ''} ${isLiking ? 'animate-pulse' : ''}`} />
+              {isLiking ? 'Đang xử lý...' : (liked ? 'Đã Thích' : 'Gửi Yêu Thương')}
               <span className="ml-2 px-3 py-1 bg-white/20 rounded-full">{totalLikes}</span>
             </button>
           </div>

@@ -43,62 +43,81 @@ router.post('/', async (req, res) => {
 
 // POST: Toggle like (thêm hoặc xóa like)
 router.post('/like', async (req, res) => {
+  const connection = await db.getConnection();
+
   try {
+    await connection.beginTransaction();
+
     const { invitation_id } = req.body;
-    const ip_address = req.ip || req.connection.remoteAddress;
+    const ip_address = req.ip || req.socket.remoteAddress;
 
     if (!invitation_id) {
+      await connection.rollback();
       return res.status(400).json({ success: false, message: 'Thiếu invitation_id' });
     }
 
-    // Kiểm tra đã like chưa
-    const [existing] = await db.query(
-      'SELECT * FROM likes WHERE invitation_id = ? AND ip_address = ?',
+    // Kiểm tra đã like chưa (với row lock để tránh race condition)
+    const [existing] = await connection.query(
+      'SELECT * FROM likes WHERE invitation_id = ? AND ip_address = ? FOR UPDATE',
       [invitation_id, ip_address]
     );
 
+    let liked;
+    let likeChange;
+
     if (existing.length > 0) {
       // Đã like rồi → Xóa like
-      await db.query(
+      await connection.query(
         'DELETE FROM likes WHERE invitation_id = ? AND ip_address = ?',
         [invitation_id, ip_address]
       );
-      await db.query(
-        'UPDATE invitations SET total_likes = total_likes - 1 WHERE id = ?',
-        [invitation_id]
-      );
-      
-      const [updated] = await db.query('SELECT total_likes FROM invitations WHERE id = ?', [invitation_id]);
-      
-      res.json({ 
-        success: true, 
-        liked: false,
-        total_likes: updated[0].total_likes,
-        message: 'Đã bỏ like' 
-      });
+      likeChange = -1;
+      liked = false;
     } else {
       // Chưa like → Thêm like
-      await db.query(
+      await connection.query(
         'INSERT INTO likes (invitation_id, ip_address) VALUES (?, ?)',
         [invitation_id, ip_address]
       );
-      await db.query(
-        'UPDATE invitations SET total_likes = total_likes + 1 WHERE id = ?',
-        [invitation_id]
-      );
-      
-      const [updated] = await db.query('SELECT total_likes FROM invitations WHERE id = ?', [invitation_id]);
-      
-      res.json({ 
-        success: true, 
-        liked: true,
-        total_likes: updated[0].total_likes,
-        message: 'Đã thích' 
+      likeChange = 1;
+      liked = true;
+    }
+
+    // Update tổng số likes
+    await connection.query(
+      'UPDATE invitations SET total_likes = GREATEST(0, total_likes + ?) WHERE id = ?',
+      [likeChange, invitation_id]
+    );
+
+    // Lấy số likes hiện tại
+    const [updated] = await connection.query(
+      'SELECT total_likes FROM invitations WHERE id = ?',
+      [invitation_id]
+    );
+
+    await connection.commit();
+
+    res.json({
+      success: true,
+      liked,
+      total_likes: updated[0]?.total_likes || 0,
+      message: liked ? 'Đã thích' : 'Đã bỏ like'
+    });
+  } catch (error) {
+    await connection.rollback();
+    console.error('Lỗi khi toggle like:', error);
+
+    // Xử lý duplicate entry error (khi spam quá nhanh)
+    if (error.code === 'ER_DUP_ENTRY') {
+      return res.status(409).json({
+        success: false,
+        message: 'Vui lòng chờ giây lát rồi thử lại'
       });
     }
-  } catch (error) {
-    console.error('Lỗi khi toggle like:', error);
+
     res.status(500).json({ success: false, message: 'Lỗi server' });
+  } finally {
+    connection.release();
   }
 });
 
