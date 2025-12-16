@@ -4,6 +4,7 @@ import AdminDashboard from './components/AdminDashboard';
 import TemplateEditor from './components/TemplateEditor';
 import InvitationView from './components/InvitationView';
 
+
 function App() {
   return (
     <BrowserRouter>

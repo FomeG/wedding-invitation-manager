@@ -133,3 +133,12 @@ CREATE TABLE IF NOT EXISTS likes (
 
 -- Thêm cột total_likes vào invitations
 ALTER TABLE invitations ADD COLUMN IF NOT EXISTS total_likes INT DEFAULT 0;
+
+
+-- Cập nhật 3 thêm 2 cột ảnh cô dâu và ảnh chú dể 
+
+USE wedding_invitations;
+
+ALTER TABLE invitations 
+ADD COLUMN bride_image_url VARCHAR(500) AFTER bride_instagram,
+ADD COLUMN groom_image_url VARCHAR(500) AFTER groom_instagram;

@@ -34,7 +34,7 @@ router.get('/slug/:slug', async (req, res) => {
       return res.status(404).json({ success: false, message: 'Không tìm thấy thiệp cưới' });
     }
     
-    // Tăng view count chỉ 1 lần (sửa lỗi tăng 2)
+    // Tăng view count chỉ 1 lần
     const currentViews = rows[0].views || 0;
     await db.query('UPDATE invitations SET views = ? WHERE id = ?', [currentViews + 1, rows[0].id]);
     
@@ -71,8 +71,8 @@ router.post('/', async (req, res) => {
   try {
     const {
       template_id, slug,
-      bride_name, bride_parent, bride_instagram,
-      groom_name, groom_parent, groom_instagram,
+      bride_name, bride_parent, bride_instagram, bride_image_url,
+      groom_name, groom_parent, groom_instagram, groom_image_url,
       wedding_date, wedding_time,
       venue_name, venue_address, venue_map_url,
       main_image_url, gallery_images,
@@ -83,18 +83,18 @@ router.post('/', async (req, res) => {
     const [result] = await db.query(`
       INSERT INTO invitations (
         template_id, slug,
-        bride_name, bride_parent, bride_instagram,
-        groom_name, groom_parent, groom_instagram,
+        bride_name, bride_parent, bride_instagram, bride_image_url,
+        groom_name, groom_parent, groom_instagram, groom_image_url,
         wedding_date, wedding_time,
         venue_name, venue_address, venue_map_url,
         main_image_url, gallery_images,
         love_story, thank_you_message, music_url,
         bank_info, is_published
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `, [
       template_id, slug,
-      bride_name, bride_parent, bride_instagram,
-      groom_name, groom_parent, groom_instagram,
+      bride_name, bride_parent, bride_instagram, bride_image_url,
+      groom_name, groom_parent, groom_instagram, groom_image_url,
       wedding_date, wedding_time,
       venue_name, venue_address, venue_map_url,
       main_image_url, JSON.stringify(gallery_images || []),
@@ -121,8 +121,8 @@ router.put('/:id', async (req, res) => {
   try {
     const {
       template_id, slug,
-      bride_name, bride_parent, bride_instagram,
-      groom_name, groom_parent, groom_instagram,
+      bride_name, bride_parent, bride_instagram, bride_image_url,
+      groom_name, groom_parent, groom_instagram, groom_image_url,
       wedding_date, wedding_time,
       venue_name, venue_address, venue_map_url,
       main_image_url, gallery_images,
@@ -133,8 +133,8 @@ router.put('/:id', async (req, res) => {
     await db.query(`
       UPDATE invitations SET
         template_id = ?, slug = ?,
-        bride_name = ?, bride_parent = ?, bride_instagram = ?,
-        groom_name = ?, groom_parent = ?, groom_instagram = ?,
+        bride_name = ?, bride_parent = ?, bride_instagram = ?, bride_image_url = ?,
+        groom_name = ?, groom_parent = ?, groom_instagram = ?, groom_image_url = ?,
         wedding_date = ?, wedding_time = ?,
         venue_name = ?, venue_address = ?, venue_map_url = ?,
         main_image_url = ?, gallery_images = ?,
@@ -143,8 +143,8 @@ router.put('/:id', async (req, res) => {
       WHERE id = ?
     `, [
       template_id, slug,
-      bride_name, bride_parent, bride_instagram,
-      groom_name, groom_parent, groom_instagram,
+      bride_name, bride_parent, bride_instagram, bride_image_url,
+      groom_name, groom_parent, groom_instagram, groom_image_url,
       wedding_date, wedding_time,
       venue_name, venue_address, venue_map_url,
       main_image_url, JSON.stringify(gallery_images || []),
@@ -205,6 +205,16 @@ router.delete('/:id', async (req, res) => {
     // Xóa ảnh chính
     if (data.main_image_url) {
       deleteFile(data.main_image_url);
+    }
+
+    // Xóa ảnh cô dâu
+    if (data.bride_image_url) {
+      deleteFile(data.bride_image_url);
+    }
+
+    // Xóa ảnh chú rể
+    if (data.groom_image_url) {
+      deleteFile(data.groom_image_url);
     }
 
     // Xóa gallery images

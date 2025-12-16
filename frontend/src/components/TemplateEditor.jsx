@@ -21,9 +21,11 @@ function TemplateEditor() {
     bride_name: '',
     bride_parent: '',
     bride_instagram: '',
+    bride_image_url: '',  // THÊM MỚI
     groom_name: '',
     groom_parent: '',
     groom_instagram: '',
+    groom_image_url: '',  // THÊM MỚI
     wedding_date: '',
     wedding_time: '',
     venue_name: '',
@@ -141,39 +143,39 @@ function TemplateEditor() {
     }
   };
 
-    // Upload multiple images for gallery
-    const handleGalleryUpload = async (e) => {
-      const files = Array.from(e.target.files || []);
-      if (files.length === 0) return;
+  // Upload multiple images for gallery
+  const handleGalleryUpload = async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
 
-      const invalidFiles = files.filter(f => !f.type.startsWith('image/'));
-      if (invalidFiles.length > 0) {
-        alert('Vui lòng chỉ chọn file ảnh!');
-        return;
-      }
+    const invalidFiles = files.filter(f => !f.type.startsWith('image/'));
+    if (invalidFiles.length > 0) {
+      alert('Vui lòng chỉ chọn file ảnh!');
+      return;
+    }
 
-      setUploading(true);
-      const formDataUpload = new FormData();
-      files.forEach(file => formDataUpload.append('files', file));
+    setUploading(true);
+    const formDataUpload = new FormData();
+    files.forEach(file => formDataUpload.append('files', file));
 
-      try {
-        const res = await axios.post(`${API_URL}/upload/multiple`, formDataUpload, {
-          headers: { 'Content-Type': 'multipart/form-data' }
-        });
-      
-        const fileUrls = res.data.data.map(f => `http://localhost:5000${f.url}`);
-        setFormData(prev => ({
-          ...prev,
-          gallery_images: [...(prev.gallery_images || []), ...fileUrls]
-        }));
-        alert(`Upload ${files.length} ảnh thành công!`);
-      } catch (error) {
-        console.error('Lỗi upload:', error);
-        alert('Lỗi khi upload ảnh!');
-      } finally {
-        setUploading(false);
-      }
-    };
+    try {
+      const res = await axios.post(`${API_URL}/upload/multiple`, formDataUpload, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+    
+      const fileUrls = res.data.data.map(f => `http://localhost:5000${f.url}`);
+      setFormData(prev => ({
+        ...prev,
+        gallery_images: [...(prev.gallery_images || []), ...fileUrls]
+      }));
+      alert(`Upload ${files.length} ảnh thành công!`);
+    } catch (error) {
+      console.error('Lỗi upload:', error);
+      alert('Lỗi khi upload ảnh!');
+    } finally {
+      setUploading(false);
+    }
+  };
 
   // Upload music
   const handleMusicUpload = async (e) => {
@@ -344,71 +346,174 @@ function TemplateEditor() {
           <div className="bg-white rounded-xl shadow-lg p-6">
             <h2 className="text-xl font-bold text-wedding-navy mb-4">Thông Tin Cô Dâu & Chú Rể</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Tên Cô Dâu *</label>
-                <input
-                  type="text"
-                  name="bride_name"
-                  value={formData.bride_name}
-                  onChange={handleChange}
-                  required
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-wedding-rose focus:border-transparent outline-none"
-                />
+              {/* CÔ DÂU */}
+              <div className="space-y-4">
+                <h3 className="font-semibold text-pink-600 text-lg">👰 Thông Tin Cô Dâu</h3>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Tên Cô Dâu *</label>
+                  <input
+                    type="text"
+                    name="bride_name"
+                    value={formData.bride_name}
+                    onChange={handleChange}
+                    required
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-wedding-rose focus:border-transparent outline-none"
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Thông Tin Cha Mẹ</label>
+                  <input
+                    type="text"
+                    name="bride_parent"
+                    value={formData.bride_parent}
+                    onChange={handleChange}
+                    placeholder="Con ông... và bà..."
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-wedding-rose focus:border-transparent outline-none"
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Instagram</label>
+                  <input
+                    type="text"
+                    name="bride_instagram"
+                    value={formData.bride_instagram}
+                    onChange={handleChange}
+                    placeholder="@instagram"
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-wedding-rose focus:border-transparent outline-none"
+                  />
+                </div>
+
+                {/* ẢNH CÔ DÂU - MỚI */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Ảnh Cô Dâu</label>
+                  <div className="flex gap-4 items-start">
+                    <label className="flex-shrink-0 cursor-pointer">
+                      <div className="px-4 py-3 bg-pink-500 hover:bg-pink-600 text-white rounded-lg transition-colors flex items-center gap-2">
+                        <Upload className="w-5 h-5" />
+                        {uploading ? 'Đang tải...' : 'Upload'}
+                      </div>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => handleImageUpload(e, 'bride_image_url')}
+                        disabled={uploading}
+                        className="hidden"
+                      />
+                    </label>
+                    <input
+                      type="url"
+                      name="bride_image_url"
+                      value={formData.bride_image_url}
+                      onChange={handleChange}
+                      placeholder="Hoặc dán URL ảnh"
+                      className="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-wedding-rose focus:border-transparent outline-none"
+                    />
+                  </div>
+                  {formData.bride_image_url && (
+                    <div className="mt-4 relative">
+                      <img 
+                        src={formData.bride_image_url} 
+                        alt="Preview Cô Dâu" 
+                        className="w-full h-48 object-cover rounded-lg border-2 border-pink-300"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setFormData(prev => ({ ...prev, bride_image_url: '' }))}
+                        className="absolute top-2 right-2 p-2 bg-red-500 hover:bg-red-600 text-white rounded-full shadow-lg"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Tên Chú Rể *</label>
-                <input
-                  type="text"
-                  name="groom_name"
-                  value={formData.groom_name}
-                  onChange={handleChange}
-                  required
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-wedding-rose focus:border-transparent outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Thông Tin Cha Mẹ Cô Dâu</label>
-                <input
-                  type="text"
-                  name="bride_parent"
-                  value={formData.bride_parent}
-                  onChange={handleChange}
-                  placeholder="Con ông... và bà..."
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-wedding-rose focus:border-transparent outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Thông Tin Cha Mẹ Chú Rể</label>
-                <input
-                  type="text"
-                  name="groom_parent"
-                  value={formData.groom_parent}
-                  onChange={handleChange}
-                  placeholder="Con ông... và bà..."
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-wedding-rose focus:border-transparent outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Instagram Cô Dâu</label>
-                <input
-                  type="text"
-                  name="bride_instagram"
-                  value={formData.bride_instagram}
-                  onChange={handleChange}
-                  placeholder="@instagram"
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-wedding-rose focus:border-transparent outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Instagram Chú Rể</label>
-                <input
-                  type="text"
-                  name="groom_instagram"
-                  value={formData.groom_instagram}
-                  onChange={handleChange}
-                  placeholder="@instagram"
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-wedding-rose focus:border-transparent outline-none"
-                />
+
+              {/* CHÚ RỂ */}
+              <div className="space-y-4">
+                <h3 className="font-semibold text-blue-600 text-lg">🤵 Thông Tin Chú Rể</h3>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Tên Chú Rể *</label>
+                  <input
+                    type="text"
+                    name="groom_name"
+                    value={formData.groom_name}
+                    onChange={handleChange}
+                    required
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-wedding-rose focus:border-transparent outline-none"
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Thông Tin Cha Mẹ</label>
+                  <input
+                    type="text"
+                    name="groom_parent"
+                    value={formData.groom_parent}
+                    onChange={handleChange}
+                    placeholder="Con ông... và bà..."
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-wedding-rose focus:border-transparent outline-none"
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Instagram</label>
+                  <input
+                    type="text"
+                    name="groom_instagram"
+                    value={formData.groom_instagram}
+                    onChange={handleChange}
+                    placeholder="@instagram"
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-wedding-rose focus:border-transparent outline-none"
+                  />
+                </div>
+
+                {/* ẢNH CHÚ RỂ - MỚI */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Ảnh Chú Rể</label>
+                  <div className="flex gap-4 items-start">
+                    <label className="flex-shrink-0 cursor-pointer">
+                      <div className="px-4 py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors flex items-center gap-2">
+                        <Upload className="w-5 h-5" />
+                        {uploading ? 'Đang tải...' : 'Upload'}
+                      </div>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => handleImageUpload(e, 'groom_image_url')}
+                        disabled={uploading}
+                        className="hidden"
+                      />
+                    </label>
+                    <input
+                      type="url"
+                      name="groom_image_url"
+                      value={formData.groom_image_url}
+                      onChange={handleChange}
+                      placeholder="Hoặc dán URL ảnh"
+                      className="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-wedding-rose focus:border-transparent outline-none"
+                    />
+                  </div>
+                  {formData.groom_image_url && (
+                    <div className="mt-4 relative">
+                      <img 
+                        src={formData.groom_image_url} 
+                        alt="Preview Chú Rể" 
+                        className="w-full h-48 object-cover rounded-lg border-2 border-blue-300"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setFormData(prev => ({ ...prev, groom_image_url: '' }))}
+                        className="absolute top-2 right-2 p-2 bg-red-500 hover:bg-red-600 text-white rounded-full shadow-lg"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>
@@ -463,7 +568,7 @@ function TemplateEditor() {
                   className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-wedding-rose focus:border-transparent outline-none"
                 />
               </div>
-              <div>
+              <div className="md:col-span-2">
                 <label className="block text-sm font-medium text-gray-700 mb-2">Link Google Maps</label>
                 <input
                   type="text"
@@ -491,7 +596,7 @@ function TemplateEditor() {
                 </label>
                 <div className="flex gap-4 items-start">
                   <label className="flex-shrink-0 cursor-pointer">
-                    <div className="px-4 py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors flex items-center gap-2">
+                    <div className="px-4 py-3 bg-purple-500 hover:bg-purple-600 text-white rounded-lg transition-colors flex items-center gap-2">
                       <Upload className="w-5 h-5" />
                       {uploading ? 'Đang tải...' : 'Upload Ảnh'}
                     </div>
@@ -604,7 +709,7 @@ function TemplateEditor() {
                 <label className="block text-sm font-medium text-gray-700 mb-2">Nhạc Nền</label>
                 <div className="flex gap-4 items-start">
                   <label className="flex-shrink-0 cursor-pointer">
-                    <div className="px-4 py-3 bg-purple-500 hover:bg-purple-600 text-white rounded-lg transition-colors flex items-center gap-2">
+                    <div className="px-4 py-3 bg-indigo-500 hover:bg-indigo-600 text-white rounded-lg transition-colors flex items-center gap-2">
                       <Music className="w-5 h-5" />
                       {uploading ? 'Đang tải...' : 'Upload Nhạc'}
                     </div>

@@ -6,8 +6,12 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: {
-        'serif': ['Playfair Display', 'serif'],
-        'sans': ['Inter', 'sans-serif'],
+        // Font hiện tại
+        serif: ['Playfair Display', 'serif'],
+        sans: ['Inter', 'sans-serif'],
+
+        // Font chữ ký / thiệp cưới
+        script: ['"Great Vibes"', 'cursive'],
       },
       colors: {
         'wedding-gold': '#D4AF37',
