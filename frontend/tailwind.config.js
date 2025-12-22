@@ -12,6 +12,11 @@ module.exports = {
 
         // Font chữ ký / thiệp cưới
         script: ['"Great Vibes"', 'cursive'],
+        scriptSoft: ['Allura', 'cursive'],
+        scriptModern: ['"Dancing Script"', 'cursive'],
+
+        serifLuxury: ['"Cormorant Garamond"', 'serif'],
+
       },
       colors: {
         'wedding-gold': '#D4AF37',
